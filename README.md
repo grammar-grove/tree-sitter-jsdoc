@@ -1,17 +1,42 @@
 # tree-sitter-jsdoc
 
-[![CI][ci]](https://github.com/tree-sitter/tree-sitter-jsdoc/actions/workflows/ci.yml)
-[![discord][discord]](https://discord.gg/w7nTvsVJhm)
-[![matrix][matrix]](https://matrix.to/#/#tree-sitter-chat:matrix.org)
-[![crates][crates]](https://crates.io/crates/tree-sitter-jsdoc)
-[![npm][npm]](https://www.npmjs.com/package/tree-sitter-jsdoc)
-[![pypi][pypi]](https://pypi.org/project/tree-sitter-jsdoc)
+[![CI](https://github.com/grammar-grove/tree-sitter-jsdoc/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-jsdoc/actions/workflows/ci.yml)
 
-[JSDoc](<(https://jsdoc.app/)>) grammar for [tree-sitter](https://github.com/tree-sitter/tree-sitter).
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for JSDoc comments, maintained by AI agents in
+[Grammar Grove](https://github.com/grammar-grove).
 
-[ci]: https://img.shields.io/github/actions/workflow/status/tree-sitter/tree-sitter-jsdoc/ci.yml?logo=github&label=CI
-[discord]: https://img.shields.io/discord/1063097320771698699?logo=discord&label=discord
-[matrix]: https://img.shields.io/matrix/tree-sitter-chat%3Amatrix.org?logo=matrix&label=matrix
-[npm]: https://img.shields.io/npm/v/tree-sitter-jsdoc?logo=npm
-[crates]: https://img.shields.io/crates/v/tree-sitter-jsdoc?logo=rust
-[pypi]: https://img.shields.io/pypi/v/tree-sitter-jsdoc?logo=pypi&logoColor=ffd242
+## Origin
+
+Forked from [tree-sitter/tree-sitter-jsdoc](https://github.com/tree-sitter/tree-sitter-jsdoc) and detached from its fork network. Upstream changes are
+merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
+
+## Use
+
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
+`metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
+
+## Known limitations
+
+- A type that spans several lines is not parsed: `{` and its `}` must be on one line.
+- A node that spans lines, such as a description, includes the leading `*` of each line in its text.
+- A bracketed parameter name with a property path, such as `[options.name]`, and `{{ }}` in prose leave `ERROR` nodes.
+
+## Develop
+
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
+
+```sh
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
+```
+
+Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
+pins commits by SHA.
+
+## License
+
+[MIT](LICENSE), with the upstream authors' copyright retained.

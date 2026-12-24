@@ -235,3 +235,80 @@ Single line tag with description
   (tag
     (tag_name)
     (description)))
+
+==================================
+Import tag with named bindings
+==================================
+
+/** @import {Signal, computed as c} from '@preact/signals'; */
+
+---
+
+(document
+  (tag
+    (tag_name)
+    (type)
+    (string)
+    (description)))
+
+==================================
+Import tag with default and namespace bindings
+==================================
+
+/**
+ * @import Def, * as ns from "./a.js"
+ * @import * as other from './b.js'
+ * @import Only from './c.js' the description
+ */
+
+---
+
+(document
+  (tag
+    (tag_name)
+    (identifier)
+    (identifier)
+    (string))
+  (tag
+    (tag_name)
+    (identifier)
+    (string))
+  (tag
+    (tag_name)
+    (identifier)
+    (string)
+    (description)))
+
+==================================
+Asterisks inside descriptions
+==================================
+
+/**
+ * @param {number} a 2 * 3 ** 4 and a*b
+ * @returns a * b */
+
+---
+
+(document
+  (tag
+    (tag_name)
+    (type)
+    (identifier)
+    (description))
+  (tag
+    (tag_name)
+    (description)))
+
+==================================
+Description that starts with an inline tag
+==================================
+
+/** {@link Foo} does things */
+
+---
+
+(document
+  (description
+    (inline_tag
+      (tag_name)
+      (description))))
