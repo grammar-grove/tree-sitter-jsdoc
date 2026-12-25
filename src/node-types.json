@@ -147,6 +147,14 @@
           {
             "type": "expression",
             "named": true
+          },
+          {
+            "type": "literal",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
           }
         ]
       }
@@ -157,6 +165,10 @@
       "types": [
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "member_expression",
           "named": true
         }
       ]
@@ -285,6 +297,10 @@
   },
   {
     "type": "identifier",
+    "named": true
+  },
+  {
+    "type": "literal",
     "named": true
   },
   {

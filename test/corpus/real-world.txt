@@ -1,0 +1,127 @@
+=======================================
+Types that span lines
+=======================================
+
+/**
+ * @typedef {{
+ *   name: string,
+ *   options: { deep: boolean }
+ * }} Settings
+ * @import {
+ *   Plugin,
+ * } from "host"
+ */
+
+---
+
+(document
+  (tag (tag_name) (type) (identifier))
+  (tag (tag_name) (type) (string)))
+
+=======================================
+Type brace left open at the next tag
+:error
+=======================================
+
+/**
+ * @type {Object
+ * @deprecated
+ */
+
+---
+
+=======================================
+Template, enum and unknown tags with a type
+=======================================
+
+/**
+ * @template {object} T
+ * @enum {number}
+ * @params {string} value
+ * @see {@link Widget}
+ * @returns {Widget} {@link Widget}
+ */
+
+---
+
+(document
+  (tag (tag_name) (type) (identifier))
+  (tag (tag_name) (type))
+  (tag (tag_name) (description))
+  (tag (tag_name) (description (inline_tag (tag_name) (description))))
+  (tag (tag_name) (type) (description (inline_tag (tag_name) (description)))))
+
+=======================================
+Optional names with properties and defaults
+=======================================
+
+/**
+ * @param {string} [label=''] The label
+ * @param {object} [options={}]
+ * @param {number} [options.depth=-1]
+ */
+
+---
+
+(document
+  (tag
+    (tag_name)
+    (type)
+    (optional_identifier (identifier) (string))
+    (description))
+  (tag
+    (tag_name)
+    (type)
+    (optional_identifier (identifier) (literal)))
+  (tag
+    (tag_name)
+    (type)
+    (optional_identifier
+      (member_expression (identifier) (identifier))
+      (literal))))
+
+=======================================
+Lines that start with a slash, and unmatched braces
+=======================================
+
+/**
+ * @example
+ * // => [{ 'x': 1 }]
+ * run({});
+ * }
+ */
+
+---
+
+(document
+  (tag (tag_name) (description)))
+
+=======================================
+Unmatched opening brace
+=======================================
+
+/**
+ * Splits at a `{
+ */
+
+---
+
+(document (description))
+
+=======================================
+Backticks inside a code block
+=======================================
+
+/**
+ * ```js
+ * const url = `/users/${id}`;
+ * ```
+ */
+
+---
+
+(document
+  (description
+    (code_block
+      (code_block_language)
+      (code_block_line))))

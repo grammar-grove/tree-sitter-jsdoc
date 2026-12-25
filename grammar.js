@@ -47,20 +47,36 @@ module.exports = grammar({
       ),
 
     _inline_first_description: ($) =>
-      seq($.inline_tag, repeat(choice($._text, $.inline_tag, $._inline_tag_false_positive, $.code_block))),
+      seq(
+        choice($.inline_tag, $._inline_tag_false_positive),
+        repeat(choice($._text, $.inline_tag, $._inline_tag_false_positive, $.code_block)),
+      ),
 
     tag: ($) =>
       choice(
         // type, name, and description
         seq(
           alias($.tag_name_with_argument, $.tag_name),
-          optional(seq("{", $.type, "}")),
-          optional(choice($.expression, $.optional_identifier)),
-          optional($.description),
+          optional(
+            choice(
+              seq(
+                "{",
+                $.type,
+                "}",
+                optional(choice($.expression, $.optional_identifier)),
+                optional($._any_description),
+              ),
+              seq(choice($.expression, $.optional_identifier), optional($._any_description)),
+              $.description,
+            ),
+          ),
         ),
 
         // type and description
-        seq(alias($.tag_name_with_type, $.tag_name), optional(seq("{", $.type, "}")), optional($.description)),
+        seq(
+          alias($.tag_name_with_type, $.tag_name),
+          optional(choice(seq("{", $.type, "}", optional($._any_description)), $.description)),
+        ),
 
         // `@import` takes an ES import clause and a module specifier
         seq(
@@ -70,14 +86,17 @@ module.exports = grammar({
               choice(seq($.identifier, optional(seq(",", $._import_bindings))), $._import_bindings),
               "from",
               $.string,
-              optional($.description),
+              optional($._any_description),
             ),
           ),
         ),
 
         // description only
-        seq($.tag_name, optional($.description)),
+        seq($.tag_name, optional($._any_description)),
       ),
+
+    // Where a `{` cannot open a type, the description may start with a brace or an inline tag
+    _any_description: ($) => choice($.description, alias($._inline_first_description, $.description)),
 
     // `{ a, b as c }` or `* as ns`
     _import_bindings: ($) =>
@@ -93,7 +112,7 @@ module.exports = grammar({
 
     inline_tag: ($) => seq("{", $.tag_name, $.description, "}"),
 
-    _inline_tag_false_positive: (_) => token(prec.left(1, /\{[^@}]+\}?/)),
+    _inline_tag_false_positive: (_) => token(prec.left(1, /\{(([^@}\n*]|\*+[^*@}\n\/])+\}?|\}|\r?\n)/)),
 
     tag_name_with_argument: (_) =>
       token(
@@ -101,9 +120,13 @@ module.exports = grammar({
           "@access",
           "@alias",
           "@api",
+          "@arg",
+          "@argument",
           "@augments",
           "@borrows",
           "@callback",
+          "@const",
+          "@constant",
           "@constructor",
           "@event",
           "@exports",
@@ -119,11 +142,32 @@ module.exports = grammar({
           "@property",
           "@prop",
           "@satisfies",
+          "@template",
           "@typedef",
+          "@var",
         ),
       ),
 
-    tag_name_with_type: (_) => token(choice("@return", "@returns", "@this", "@throw", "@throws", "@type")),
+    tag_name_with_type: (_) =>
+      token(
+        choice(
+          "@define",
+          "@enum",
+          "@implements",
+          "@package",
+          "@private",
+          "@protected",
+          "@public",
+          "@return",
+          "@returns",
+          "@this",
+          "@throw",
+          "@throws",
+          "@type",
+          "@yield",
+          "@yields",
+        ),
+      ),
 
     tag_name: (_) => /@[a-zA-Z_]+/,
 
@@ -139,7 +183,7 @@ module.exports = grammar({
 
     qualified_expression: ($) => prec(1, seq($.identifier, ":", $.expression)),
 
-    path_expression: ($) => prec(2, seq($.identifier, token.immediate("/"), $.identifier)),
+    path_expression: ($) => prec(2, seq($.identifier, token.immediate(prec(1, "/")), $.identifier)),
 
     member_expression: ($) => seq($.expression, choice(".", "#", "~"), choice($.identifier, $.qualified_expression)),
 
@@ -149,9 +193,22 @@ module.exports = grammar({
 
     code_block_language: (_) => /[a-z]+/,
 
-    code_block_line: (_) => /(([^`\n][^`\n][^`\n]).)+/,
+    // Anything up to the fence, including single and double backticks
+    code_block_line: (_) => /([^`\n]|``?[^`\n])+(``?)?/,
 
-    optional_identifier: ($) => prec(1, seq("[", $.identifier, optional(seq("=", field("value", $.expression))), "]")),
+    optional_identifier: ($) =>
+      prec(
+        1,
+        seq(
+          "[",
+          choice($.identifier, $.member_expression),
+          optional(seq("=", field("value", choice($.expression, $.string, $.literal)))),
+          "]",
+        ),
+      ),
+
+    // A default value that is not a name, number, array or string
+    literal: (_) => token(choice(/\{[^{}\n]*\}/, /-\d+(\.\d+)?/)),
 
     identifier: (_) => /[a-zA-Z_$][a-zA-Z_$0-9]*/,
 
@@ -183,7 +240,14 @@ module.exports = grammar({
 
       return token(choice(hexLiteral, decimalLiteral, binaryLiteral, octalLiteral, bigintLiteral));
     },
-    _text: (_) => token(prec(-1, /[^*{}@\s][^*{}\n]*([^*/{}\n][^*{}\n]*\*+)*/)),
+    _text: (_) =>
+      choice(
+        token(prec(-1, /[^*{}@\s][^*{}\n]*([^*/{}\n][^*{}\n]*\*+)*/)),
+        // A line starting with `/` has to outrank the `/` that ends the comment
+        token(/\/[^*{}\s][^*{}\n]*([^*/{}\n][^*{}\n]*\*+)*/),
+        // A closing brace with no opening one; inside an inline tag the closing `}` outranks it
+        token(prec(-1, "}")),
+      ),
 
     _begin: (_) => seq("/", repeat("*")),
 
