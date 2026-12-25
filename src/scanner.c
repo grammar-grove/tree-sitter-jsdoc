@@ -91,6 +91,9 @@ static bool scan_slash(TSLexer *lexer) {
     return !lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != '\r';
 }
 
+// Spaces around these leave a name one name, which the grammar reads
+static bool joins_names(int32_t c) { return c == '.' || c == '#' || c == '~' || c == ':'; }
+
 // A default value with spaces in it, such as `list.length - 1`, up to the `]` that closes the optional name. Names,
 // numbers, strings and arrays are left to the grammar. ~keep
 static bool scan_default_expression(TSLexer *lexer) {
@@ -104,6 +107,7 @@ static bool scan_default_expression(TSLexer *lexer) {
     unsigned depth = 0;
     bool space = false;
     bool spaced = false;
+    int32_t previous = first;
     while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != '\r') {
         if (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
             space = true;
@@ -119,7 +123,9 @@ static bool scan_default_expression(TSLexer *lexer) {
         } else if (lexer->lookahead == '[') {
             depth++;
         }
-        spaced |= space;
+        spaced |= space && !joins_names(previous) && !joins_names(lexer->lookahead);
+        space = false;
+        previous = lexer->lookahead;
         lexer->advance(lexer, false);
         lexer->mark_end(lexer);
     }

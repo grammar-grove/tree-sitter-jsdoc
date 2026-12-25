@@ -172,3 +172,21 @@ Default value that is an expression
       (identifier)
       value: (literal))
     (description)))
+
+========================================
+Default value that is a spaced member name
+========================================
+
+/** @param [a=b . c] the a */
+
+---
+
+(document
+  (tag
+    (tag_name)
+    (optional_identifier
+      (identifier)
+      value: (member_expression
+        (identifier)
+        (identifier)))
+    (description)))
