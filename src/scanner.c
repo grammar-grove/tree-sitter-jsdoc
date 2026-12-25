@@ -1,6 +1,6 @@
 #include "tree_sitter/parser.h"
 
-enum TokenType { TYPE_TOKEN };
+enum TokenType { TYPE_TOKEN, CODE_BLOCK_LINE, SLASH, DEFAULT_EXPRESSION };
 
 void *tree_sitter_jsdoc_external_scanner_create() { return NULL; }
 
@@ -67,11 +67,78 @@ static bool scan_for_type(TSLexer *lexer) {
     return false;
 }
 
+// A `/` in prose, as in `{a} / {b}`: one followed by a blank and more text, or by `{`. The `/` that ends the comment has
+// nothing after it, and the one in a path such as `module:a/b` has a name after it. ~keep
+static bool scan_slash(TSLexer *lexer) {
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+        lexer->advance(lexer, true);
+    }
+    if (lexer->lookahead != '/') {
+        return false;
+    }
+    lexer->advance(lexer, false);
+    lexer->mark_end(lexer);
+    lexer->result_symbol = SLASH;
+    if (lexer->lookahead == '{') {
+        return true;
+    }
+    if (lexer->lookahead != ' ' && lexer->lookahead != '\t') {
+        return false;
+    }
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+        lexer->advance(lexer, false);
+    }
+    return !lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != '\r';
+}
+
+// A default value with spaces in it, such as `list.length - 1`, up to the `]` that closes the optional name. Names,
+// numbers, strings and arrays are left to the grammar. ~keep
+static bool scan_default_expression(TSLexer *lexer) {
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+        lexer->advance(lexer, true);
+    }
+    int32_t first = lexer->lookahead;
+    if (first == '"' || first == '\'' || first == '{' || first == '[' || first == ']') {
+        return false;
+    }
+    unsigned depth = 0;
+    bool space = false;
+    bool spaced = false;
+    while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != '\r') {
+        if (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+            space = true;
+            lexer->advance(lexer, false);
+            continue;
+        }
+        if (lexer->lookahead == ']') {
+            if (depth == 0) {
+                lexer->result_symbol = DEFAULT_EXPRESSION;
+                return spaced;
+            }
+            depth--;
+        } else if (lexer->lookahead == '[') {
+            depth++;
+        }
+        spaced |= space;
+        lexer->advance(lexer, false);
+        lexer->mark_end(lexer);
+    }
+    return false;
+}
+
 bool tree_sitter_jsdoc_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     if (valid_symbols[TYPE_TOKEN] && scan_for_type(lexer)) {
         lexer->result_symbol = TYPE_TOKEN;
         lexer->mark_end(lexer);
         return true;
+    }
+
+    if (valid_symbols[DEFAULT_EXPRESSION] && !valid_symbols[TYPE_TOKEN]) {
+        return scan_default_expression(lexer);
+    }
+
+    if (valid_symbols[SLASH]) {
+        return scan_slash(lexer);
     }
 
     return false;

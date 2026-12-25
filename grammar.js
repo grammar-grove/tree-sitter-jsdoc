@@ -11,7 +11,7 @@
 module.exports = grammar({
   name: "jsdoc",
 
-  externals: ($) => [$.type, $.code_block_line],
+  externals: ($) => [$.type, $.code_block_line, $._slash, $._default_expression],
 
   extras: (_) => [
     token(
@@ -110,7 +110,13 @@ module.exports = grammar({
 
     string: (_) => token(choice(seq("'", /[^'\n]*/, "'"), seq('"', /[^"\n]*/, '"'))),
 
-    inline_tag: ($) => seq("{", $.tag_name, $.description, "}"),
+    inline_tag: ($) => seq("{", $.tag_name, choice($.description, alias($._at_description, $.description)), "}"),
+
+    // `{@link @scope/name}`: inside an inline tag, a word starting with `@` is not a tag
+    _at_description: ($) =>
+      seq($._at_text, repeat(choice($._text, $.inline_tag, $._inline_tag_false_positive, $.code_block))),
+
+    _at_text: (_) => token(/@[^*{}\s][^*{}\n]*([^*/{}\n][^*{}\n]*\*+)*/),
 
     _inline_tag_false_positive: (_) => token(prec.left(1, /\{(([^@}\n*]|\*+[^*@}\n\/])+\}?|\}|\r?\n)/)),
 
@@ -202,7 +208,12 @@ module.exports = grammar({
         seq(
           "[",
           choice($.identifier, $.member_expression),
-          optional(seq("=", field("value", choice($.expression, $.string, $.literal)))),
+          optional(
+            seq(
+              "=",
+              field("value", choice($.expression, $.string, $.literal, alias($._default_expression, $.literal))),
+            ),
+          ),
           "]",
         ),
       ),
@@ -240,11 +251,13 @@ module.exports = grammar({
 
       return token(choice(hexLiteral, decimalLiteral, binaryLiteral, octalLiteral, bigintLiteral));
     },
-    _text: (_) =>
+    _text: ($) =>
       choice(
         token(prec(-1, /[^*{}@\s][^*{}\n]*([^*/{}\n][^*{}\n]*\*+)*/)),
         // A line starting with `/` has to outrank the `/` that ends the comment
         token(/\/[^*{}\s][^*{}\n]*([^*/{}\n][^*{}\n]*\*+)*/),
+        // A `/` with text after it, which the scanner tells from the one that ends the comment
+        $._slash,
         // A closing brace with no opening one; inside an inline tag the closing `}` outranks it
         token(prec(-1, "}")),
       ),

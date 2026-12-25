@@ -18,9 +18,9 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 ## Known limitations
 
-- A type that spans several lines is not parsed: `{` and its `}` must be on one line.
-- A node that spans lines, such as a description, includes the leading `*` of each line in its text.
-- A bracketed parameter name with a property path, such as `[options.name]`, and `{{ }}` in prose leave `ERROR` nodes.
+- A node that spans lines, such as a description, includes the leading `*` of each line in its text: a node covers one
+  contiguous range.
+- A code fence that the comment never closes is an `ERROR`.
 
 ## Develop
 

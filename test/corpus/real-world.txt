@@ -125,3 +125,50 @@ Backticks inside a code block
     (code_block
       (code_block_language)
       (code_block_line))))
+
+========================================
+Inline tag naming a scoped package
+========================================
+
+/** {@link @scope/name#Thing} of this */
+
+---
+
+(document
+  (description
+    (inline_tag
+      (tag_name)
+      (description))))
+
+========================================
+A slash between braces
+========================================
+
+/** {@link Do} / {@link bind} for {Foo}/{Bar}. */
+
+---
+
+(document
+  (description
+    (inline_tag
+      (tag_name)
+      (description))
+    (inline_tag
+      (tag_name)
+      (description))))
+
+========================================
+Default value that is an expression
+========================================
+
+/** @param [start=list.length - 1] the start */
+
+---
+
+(document
+  (tag
+    (tag_name)
+    (optional_identifier
+      (identifier)
+      value: (literal))
+    (description)))

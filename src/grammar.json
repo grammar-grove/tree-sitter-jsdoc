@@ -547,14 +547,68 @@
           "name": "tag_name"
         },
         {
-          "type": "SYMBOL",
-          "name": "description"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "description"
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_at_description"
+              },
+              "named": true,
+              "value": "description"
+            }
+          ]
         },
         {
           "type": "STRING",
           "value": "}"
         }
       ]
+    },
+    "_at_description": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_at_text"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_text"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "inline_tag"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_inline_tag_false_positive"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "code_block"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "_at_text": {
+      "type": "TOKEN",
+      "content": {
+        "type": "PATTERN",
+        "value": "@[^*{}\\s][^*{}\\n]*([^*/{}\\n][^*{}\\n]*\\*+)*"
+      }
     },
     "_inline_tag_false_positive": {
       "type": "TOKEN",
@@ -1012,6 +1066,15 @@
                         {
                           "type": "SYMBOL",
                           "name": "literal"
+                        },
+                        {
+                          "type": "ALIAS",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_default_expression"
+                          },
+                          "named": true,
+                          "value": "literal"
                         }
                       ]
                     }
@@ -1556,6 +1619,10 @@
           }
         },
         {
+          "type": "SYMBOL",
+          "name": "_slash"
+        },
+        {
           "type": "TOKEN",
           "content": {
             "type": "PREC",
@@ -1667,6 +1734,14 @@
     {
       "type": "SYMBOL",
       "name": "code_block_line"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_slash"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_default_expression"
     }
   ],
   "inline": [],
